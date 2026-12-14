@@ -106,11 +106,14 @@ fn feed_http(
 #[test]
 fn manifest_validates_against_iris_api_and_authorizes_all_ui_commands() {
     let raw = include_str!("../plugin.json");
-    let mut raw_val: serde_json::Value = serde_json::from_str(raw).expect("valid JSON");
-    assert_eq!(raw_val["api_version"], "0.0.1");
-    raw_val.as_object_mut().unwrap().remove("api_version");
-    let manifest: Manifest = serde_json::from_value(raw_val).expect("valid Manifest JSON");
+    let manifest: Manifest = serde_json::from_str(raw).expect("valid Manifest JSON");
     assert_eq!(manifest.id, "community.youtube");
+    assert_eq!(manifest.api_version.as_deref(), Some("0.0.2"));
+    assert!(
+        manifest
+            .check_api_compatibility(iris_plugin_sdk::api::PLUGIN_API_VERSION)
+            .is_compatible()
+    );
     manifest.validate().expect("Manifest::validate must pass");
 
     let grants: BTreeSet<_> = manifest.permissions.iter().copied().collect();
@@ -207,12 +210,11 @@ fn cookie_netscape_login_and_innertube_browse_search_work_end_to_end() {
             HostEvent::Init {
                 protocol: 2,
                 abi: 2,
-                api_version: "0.0.1".into(),
+                api_version: "0.0.2".into(),
                 host_version: "0.0.2".into(),
                 role: Role::Control,
                 generation: Generation::default(),
                 capabilities: Default::default(),
-                features: Default::default(),
                 snapshot: None,
             },
             &mut host,
@@ -235,6 +237,7 @@ fn cookie_netscape_login_and_innertube_browse_search_work_end_to_end() {
             win(HostEvent::ModalSubmit {
                 id: "yt_login".into(),
                 values: form,
+                action: None,
             }),
             &mut host,
             1_730_000_000_000,
@@ -717,6 +720,7 @@ fn player_auto_falls_back_from_android_to_ios_to_custom_piped_and_private_origin
             win(HostEvent::ModalSubmit {
                 id: "yt_backend".into(),
                 values: modal_vals,
+                action: None,
             }),
             &mut host,
             1_730_000_000_000,

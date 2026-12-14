@@ -15,15 +15,19 @@ use auth::{BackendMode, Preferences, StoredSession, height_label, parse_instance
 use enhance::EnhanceCache;
 use innertube::InnerTubeClient;
 use iris_plugin_sdk::{
-    api::v2::{
-        ErrorCode, Generation, HostCommand, HostEvent, Id,
-        enhance::{Chapter, HeatRange, SkipRange},
-        task::{CredentialBucket, Task},
-        task_result::StoreRead,
+    api::{
+        SourceErrorKind,
+        v2::{
+            ErrorCode, Generation, HostCommand, HostEvent, Id,
+            enhance::{Chapter, HeatRange, SkipRange},
+            task::{CredentialBucket, Task},
+            task_result::StoreRead,
+        },
     },
     client::{Host, completed},
     error_message,
     serde_json::{self, Value},
+    source::source_error,
 };
 use piped::FallbackFlavor;
 use playback::CaptionTrackMeta;
@@ -415,15 +419,19 @@ impl YoutubePlugin {
                     now_secs,
                 )),
                 Some(YoutubeTarget::Playlist { .. } | YoutubeTarget::Channel { .. }) => {
-                    Ok(vec![HostCommand::SourceError {
+                    Ok(vec![source_error(
                         request_id,
-                        message: "该条目为片单或频道文件夹，请在目录中双击展开浏览".into(),
-                    }])
+                        "该条目为片单或频道文件夹，请在目录中双击展开浏览",
+                        SourceErrorKind::Config,
+                        None,
+                    )])
                 }
-                None => Ok(vec![HostCommand::SourceError {
+                None => Ok(vec![source_error(
                     request_id,
-                    message: "无法识别的 YouTube 媒体条目 ID".into(),
-                }]),
+                    "无法识别的 YouTube 媒体条目 ID",
+                    SourceErrorKind::NotFound,
+                    None,
+                )]),
             },
             HostEvent::ResolveUrl { request_id, url } => match parse_target(&url) {
                 Some(YoutubeTarget::Video {
@@ -449,18 +457,22 @@ impl YoutubePlugin {
                         HostCommand::RefreshSource {
                             source_id: "home".into(),
                         },
-                        HostCommand::SourceError {
+                        source_error(
                             request_id,
-                            message: format!(
+                            format!(
                                 "已将片单 {playlist_id} 置顶至「YouTube · 首页」，请在侧栏展开选集"
                             ),
-                        },
+                            SourceErrorKind::Config,
+                            None,
+                        ),
                     ])
                 }
-                _ => Ok(vec![HostCommand::SourceError {
+                _ => Ok(vec![source_error(
                     request_id,
-                    message: "该 YouTube 链接不包含可直播的视频 ID".into(),
-                }]),
+                    "该 YouTube 链接不包含可直播的视频 ID",
+                    SourceErrorKind::NotFound,
+                    None,
+                )]),
             },
             HostEvent::RequestCancelled { request_id } => {
                 let cancelled: Vec<Id> = state
@@ -479,7 +491,7 @@ impl YoutubePlugin {
             HostEvent::Action { id, value, .. } => {
                 self.handle_action(state, &id, value, host, now_secs)
             }
-            HostEvent::ModalSubmit { id, values } => {
+            HostEvent::ModalSubmit { id, values, .. } => {
                 self.handle_modal_submit(state, &id, &values, host)
             }
             HostEvent::OriginGranted {

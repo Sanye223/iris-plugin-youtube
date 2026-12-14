@@ -15,7 +15,7 @@ use crate::{
 };
 use iris_plugin_sdk::{
     api::{
-        SourceEntryKind,
+        SourceEntryKind, SourceErrorKind,
         v2::{
             ErrorCode, HostCommand, Id,
             enhance::{EnhancementResource, SubtitleFormat},
@@ -31,6 +31,7 @@ use iris_plugin_sdk::{
     client::{Host, completed},
     error_message,
     serde_json::{self, Value},
+    source::source_error,
 };
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use std::collections::BTreeMap;
@@ -127,10 +128,12 @@ impl YoutubePlugin {
         ) {
             Ok(r) => r,
             Err(message) => {
-                return vec![HostCommand::SourceError {
+                return vec![source_error(
                     request_id,
                     message,
-                }];
+                    SourceErrorKind::Network,
+                    None,
+                )];
             }
         };
 
@@ -157,10 +160,12 @@ impl YoutubePlugin {
             },
             host,
         ) {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: format!("无法提交 YouTube 目录请求：{}", error_message(e)),
-            }];
+                format!("无法提交 YouTube 目录请求：{}", error_message(e)),
+                SourceErrorKind::Network,
+                None,
+            )];
         }
         Vec::new()
     }
@@ -180,20 +185,19 @@ impl YoutubePlugin {
             match parse_instance_base_url(&self.prefs.custom_instance) {
                 Ok(v) => v,
                 Err(msg) => {
-                    return vec![HostCommand::SourceError {
-                        request_id,
-                        message: msg.into(),
-                    }];
+                    return vec![source_error(request_id, msg, SourceErrorKind::Config, None)];
                 }
             };
         let grant = self.origin_grants.get(&origin).copied();
         if needs_grant && grant.is_none() {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: format!(
+                format!(
                     "自建实例 {base_url} 尚未获得私网/自定义端口 Origin 授权，请在 YouTube 侧栏点击「配置实例…」完成授权"
                 ),
-            }];
+                SourceErrorKind::Auth,
+                None,
+            )];
         }
         let flavor = piped::detect_flavor(&base_url, self.prefs.backend_mode);
         let url = match piped::build_fallback_browse_url(
@@ -207,10 +211,12 @@ impl YoutubePlugin {
         ) {
             Ok(u) => u,
             Err(message) => {
-                return vec![HostCommand::SourceError {
+                return vec![source_error(
                     request_id,
                     message,
-                }];
+                    SourceErrorKind::Config,
+                    None,
+                )];
             }
         };
         if let Err(e) = self.start_http(
@@ -233,10 +239,12 @@ impl YoutubePlugin {
             },
             host,
         ) {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: format!("无法访问备用实例：{}", error_message(e)),
-            }];
+                format!("无法访问备用实例：{}", error_message(e)),
+                SourceErrorKind::Network,
+                None,
+            )];
         }
         Vec::new()
     }
@@ -319,10 +327,12 @@ impl YoutubePlugin {
             },
             host,
         ) {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: format!("无法发起 YouTube 播放解析：{}", error_message(e)),
-            }];
+                format!("无法发起 YouTube 播放解析：{}", error_message(e)),
+                SourceErrorKind::Network,
+                None,
+            )];
         }
         Vec::new()
     }
@@ -342,18 +352,22 @@ impl YoutubePlugin {
         let Ok((base_url, origin, needs_grant)) =
             parse_instance_base_url(&self.prefs.custom_instance)
         else {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: prior_error.unwrap_or_else(|| "备用实例地址配置无效".into()),
-            }];
+                prior_error.unwrap_or_else(|| "备用实例地址配置无效".into()),
+                SourceErrorKind::Config,
+                None,
+            )];
         };
         let grant = self.origin_grants.get(&origin).copied();
         if needs_grant && grant.is_none() {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: prior_error
+                prior_error
                     .unwrap_or_else(|| format!("自建实例 {base_url} 尚未获得私网 Origin 授权")),
-            }];
+                SourceErrorKind::Auth,
+                None,
+            )];
         }
         let flavor = piped::detect_flavor(&base_url, self.prefs.backend_mode);
         let url = piped::build_fallback_player_url(&base_url, flavor, &video_id);
@@ -377,11 +391,12 @@ impl YoutubePlugin {
             },
             host,
         ) {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: prior_error
-                    .unwrap_or_else(|| format!("备用实例请求失败：{}", error_message(e))),
-            }];
+                prior_error.unwrap_or_else(|| format!("备用实例请求失败：{}", error_message(e))),
+                SourceErrorKind::Network,
+                None,
+            )];
         }
         Vec::new()
     }
@@ -730,10 +745,12 @@ impl YoutubePlugin {
                 is_search,
             } => {
                 if account_epoch != self.account_epoch {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: "账号状态已变更，请刷新目录".into(),
-                    }];
+                        "账号状态已变更，请刷新目录",
+                        SourceErrorKind::Auth,
+                        None,
+                    )];
                 }
                 let parsed = if (200..300).contains(&status) {
                     serde_json::from_slice::<Value>(&body)
@@ -828,10 +845,12 @@ impl YoutubePlugin {
                             state, request_id, source_id, folder_id, None, query, host,
                         )
                     }
-                    Err(message) => vec![HostCommand::SourceError {
+                    Err(message) => vec![source_error(
                         request_id,
                         message,
-                    }],
+                        SourceErrorKind::Network,
+                        None,
+                    )],
                     Ok(mut page) => {
                         finalize_source_page(
                             &mut page,
@@ -859,10 +878,12 @@ impl YoutubePlugin {
                 origin_grant,
             } => {
                 if !(200..300).contains(&status) {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: format!("备用实例返回 HTTP {status}"),
-                    }];
+                        format!("备用实例返回 HTTP {status}"),
+                        SourceErrorKind::Network,
+                        None,
+                    )];
                 }
                 match serde_json::from_slice::<Value>(&body)
                     .map_err(|_| "备用实例返回的目录 JSON 格式无效".to_owned())
@@ -892,10 +913,12 @@ impl YoutubePlugin {
                             page: Box::new(page),
                         }]
                     }
-                    Err(message) => vec![HostCommand::SourceError {
+                    Err(message) => vec![source_error(
                         request_id,
                         message,
-                    }],
+                        SourceErrorKind::Network,
+                        None,
+                    )],
                 }
             }
             HttpFlow::InnerTubePlayer {
@@ -958,10 +981,12 @@ impl YoutubePlugin {
                         Some(prior) => format!("{prior}（备用实例返回 HTTP {status}）"),
                         None => format!("备用实例流解析返回 HTTP {status}"),
                     };
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
                         message,
-                    }];
+                        SourceErrorKind::Network,
+                        None,
+                    )];
                 }
                 match serde_json::from_slice::<Value>(&body)
                     .map_err(|_| "备用实例流 JSON 解析失败".to_owned())
@@ -975,10 +1000,12 @@ impl YoutubePlugin {
                         variant.as_deref(),
                         data,
                     ),
-                    Err(message) => vec![HostCommand::SourceError {
+                    Err(message) => vec![source_error(
                         request_id,
                         message,
-                    }],
+                        SourceErrorKind::Network,
+                        None,
+                    )],
                 }
             }
             HttpFlow::EnhancePlayer {
@@ -1155,10 +1182,12 @@ impl YoutubePlugin {
                 host,
             );
         }
-        vec![HostCommand::SourceError {
+        vec![source_error(
             request_id,
-            message: err_msg,
-        }]
+            err_msg,
+            SourceErrorKind::Network,
+            None,
+        )]
     }
 
     fn complete_resolved_player(
@@ -1180,10 +1209,12 @@ impl YoutubePlugin {
                     media: Box::new(media),
                 }]
             }
-            Err(message) => vec![HostCommand::SourceError {
+            Err(message) => vec![source_error(
                 request_id,
                 message,
-            }],
+                SourceErrorKind::Network,
+                None,
+            )],
         }
     }
 
@@ -1232,10 +1263,12 @@ impl YoutubePlugin {
                         state, request_id, source_id, folder_id, None, query, host,
                     );
                 }
-                vec![HostCommand::SourceError {
+                vec![source_error(
                     request_id,
                     message,
-                }]
+                    SourceErrorKind::Network,
+                    None,
+                )]
             }
             HttpFlow::InnerTubePlayer {
                 request_id,
@@ -1260,10 +1293,12 @@ impl YoutubePlugin {
             ),
             HttpFlow::FallbackBrowse { request_id, .. }
             | HttpFlow::FallbackPlayer { request_id, .. } => {
-                vec![HostCommand::SourceError {
+                vec![source_error(
                     request_id,
                     message,
-                }]
+                    SourceErrorKind::Network,
+                    None,
+                )]
             }
             HttpFlow::SubtitleTrack { .. } => {
                 self.pump_next_subtitle(state, host);
