@@ -2,7 +2,9 @@
 
 # YouTube 插件（`community.youtube` · Protocol 2 / ABI 2）
 
-面向 [Iris](https://github.com/Alpenl/iris)（`v0.0.4+`）的**独立 Wasm 沙箱插件**，完全基于公开的 `iris-plugin-sdk` 构建，零主体代码侵入。
+Iris v0.0.43 对应本项目 0.0.8 版（API `0.0.3`）。已通过 GitHub 安装的用户可在设置 → 插件中检查更新，原地升级保留已有数据。
+
+面向 [Iris](https://github.com/Alpenl/iris)（`v0.0.43`）的**独立 Wasm 沙箱插件**，完全基于公开的 `iris-plugin-sdk` 构建，零主体代码侵入。
 
 ## 核心特性
 
@@ -28,7 +30,7 @@
 
 1. 前往本仓库 **Releases** 页面下载最新版的 `community.youtube.irisplugin`（并提供 `SHA256SUMS` 校验）。
 2. 打开 **Iris → 设置 → 插件 → 安装插件包**，选择 `community.youtube.irisplugin` 并确认权限审查。
-3. 若处于代理或透明网关（Surge / Clash TUN Fake-IP / NAT64）网络环境，Iris `v0.0.4+` 内核已自动跟随操作系统代理与虚拟网卡路由，零网络配置开箱即用。
+3. 若处于代理或透明网关（Surge / Clash TUN Fake-IP / NAT64）网络环境，Iris `v0.0.43` 内核已自动跟随操作系统代理与虚拟网卡路由，零网络配置开箱即用。
 
 ## 本地开发与可重现打包
 
