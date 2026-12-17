@@ -108,7 +108,7 @@ fn manifest_validates_against_iris_api_and_authorizes_all_ui_commands() {
     let raw = include_str!("../plugin.json");
     let manifest: Manifest = serde_json::from_str(raw).expect("valid Manifest JSON");
     assert_eq!(manifest.id, "community.youtube");
-    assert_eq!(manifest.api_version.as_deref(), Some("0.0.2"));
+    assert_eq!(manifest.api_version.as_deref(), Some("0.0.3"));
     assert!(
         manifest
             .check_api_compatibility(iris_plugin_sdk::api::PLUGIN_API_VERSION)
@@ -210,8 +210,8 @@ fn cookie_netscape_login_and_innertube_browse_search_work_end_to_end() {
             HostEvent::Init {
                 protocol: 2,
                 abi: 2,
-                api_version: "0.0.2".into(),
-                host_version: "0.0.2".into(),
+                api_version: "0.0.3".into(),
+                host_version: "0.0.43".into(),
                 role: Role::Control,
                 generation: Generation::default(),
                 capabilities: Default::default(),
