@@ -15,9 +15,9 @@ A standalone **Wasm sandbox plugin** for [Iris](https://github.com/Alpenl/iris) 
    - VOD streams combine a `DirectHttp` video stream with multi-language/original `Attachment` Opus/AAC audio tracks and expose a quality/codec switcher (`4K60` / `2K` / `1080P` / `720P` / `Audio Only`).
    - Live streams play through controlled loopback `hlsManifestUrl` rewriting.
 3. **Six Sources & Direct URL Playback**:
-   - Six sources: `Home` (recommendations + search with video/live/playlist/channel filters and cursor pagination), `Trending`, `Live`, `Subscriptions`, `Playlists` (expands `PL...`, Watch Later, Liked Videos, and `UC...` channels), and `History`. In Iris's two-page sidebar (`Browse`), they fold into a single **YouTube** entry with top tabs; in older Iris versions they appear as six `YouTube · ...` sources.
+   - Six sources: `Home` (recommendations + search with video/live/playlist/channel filters and cursor pagination), `Trending`, `Live`, `Subscriptions`, `Playlists` (expands `PL...`, Watch Later, Liked Videos, and `UC...` channels), and `History`. On the sidebar's `Browse` page they fold into a single **YouTube** entry with top tabs.
    - Direct open: paste a video URL, 11-char video ID, `PL...` playlist ID, or `@channel` directly into the `Home` search bar, or press `Ctrl+U` / `⌘U` (`Open URL`) with `youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/shorts/...`, or `youtube.com/live/...`.
-   - The sidebar panel holds only account and settings (`Account / Playback / Advanced`), accessible from the gear icon next to the YouTube breadcrumb in the two-page sidebar.
+   - The sidebar panel holds only account and settings (`Account / Playback / Advanced`), accessible from the gear icon next to the YouTube breadcrumb.
    - Current-video actions (context menu and below the title on the `Playlist` page): **Toggle SponsorBlock** and **Reload Subtitles & Chapters**.
 4. **Playback Enhancements (`media_enhance`)**:
    - **Multi-language subtitles**: fetches YouTube `json3` / XML / VTT captions and converts them inside the sandbox to UTF-8 WebVTT artifacts.
@@ -43,7 +43,7 @@ A standalone **Wasm sandbox plugin** for [Iris](https://github.com/Alpenl/iris) 
 
 ## Installation
 
-1. Open **Iris → Settings → Plugins → Discover → Manual Install → GitHub Repo…** and enter `iris-plugins/iris-plugin-youtube`, **or** download the latest `community.youtube.irisplugin` (with `SHA256SUMS`) from **Releases** and install via **Install Plugin Package**.
+1. Open **Iris → Settings → Plugins → Discover → Manual Install → GitHub Repository…** and enter `iris-plugins/iris-plugin-youtube`, **or** download the latest `community.youtube.irisplugin` (with `SHA256SUMS`) from **Releases** and install via **Local Package…** in the same place.
 2. Review and confirm the requested permissions.
 3. Under proxy or transparent-gateway environments (Surge / Clash TUN / NAT64), Iris automatically follows OS proxy and routing rules with zero extra plugin network setup.
 
