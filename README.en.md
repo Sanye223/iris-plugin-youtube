@@ -2,9 +2,9 @@
 
 # YouTube Plugin (`community.youtube` · Protocol 2 / ABI 2)
 
-For Iris v0.0.43, use release 0.0.8 (API `0.0.3`). If already installed from GitHub, check for updates in Settings → Plugins to keep your existing data.
+For Iris v0.0.43 and later, including v0.0.59, use release 0.0.8 (API `0.0.3`). If already installed from GitHub, check for updates in Settings → Plugins to keep your existing data.
 
-A standalone **Wasm sandbox plugin** for [Iris](https://github.com/Alpenl/iris) (`v0.0.43`, Plugin API `0.0.3`), built solely on the public `iris-plugin-sdk` with zero changes to Iris core.
+A standalone **Wasm sandbox plugin** for [Iris](https://github.com/Alpenl/iris) (`v0.0.43` or later, Plugin API `0.0.3`), built solely on the public `iris-plugin-sdk` with zero changes to Iris core.
 
 ## Features
 
@@ -49,7 +49,7 @@ A standalone **Wasm sandbox plugin** for [Iris](https://github.com/Alpenl/iris) 
 
 ## Compatibility & Verified Platforms
 
-- **Iris v0.0.43** · Protocol 2 / ABI 2 · API `0.0.3`.
+- **Iris v0.0.43 or later** · Protocol 2 / ABI 2 · API `0.0.3`.
 - **Verified platforms**: Unit tests and reproducible `wasm32-unknown-unknown` builds verified on macOS, Windows, and Linux CI (`ubuntu-24.04`). Live streaming behavior depends on YouTube's upstream endpoints and regional network access.
 
 ## Local Development & Reproducible Packaging
